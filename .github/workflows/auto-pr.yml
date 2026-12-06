@@ -23,6 +23,7 @@ jobs:
       github.event.workflow_run.head_branch == 'dev' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    environment: automation
     steps:
       - name: Verify current dev passed CI and has changes
         id: check

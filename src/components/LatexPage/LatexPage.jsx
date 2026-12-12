@@ -11,7 +11,7 @@ function renderMath(text) {
   text = text.replace(/\\\[([\s\S]*?)\\\]/g, (_, expr) => {
     try {
       return `<div class="math-block">${katex.renderToString(expr.trim(), { displayMode: true, throwOnError: false })}</div>`;
-    } catch (e) {
+    } catch {
       return `<span class="katex-error">${expr}</span>`;
     }
   });
@@ -20,7 +20,7 @@ function renderMath(text) {
   text = text.replace(/\$([^$\n]+?)\$/g, (_, expr) => {
     try {
       return katex.renderToString(expr.trim(), { displayMode: false, throwOnError: false });
-    } catch (e) {
+    } catch {
       return `<span class="katex-error">${expr}</span>`;
     }
   });

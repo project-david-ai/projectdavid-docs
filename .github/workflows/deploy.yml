@@ -4,13 +4,48 @@ on:
   push:
     branches: [dev, main]
   pull_request:
-    branches: [main]
+    branches: [dev, main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  documentation-quality:
+    name: Documentation Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint JavaScript and React
+        run: npm run lint
+
+      - name: Run documentation regression tests
+        run: npm run test:docs
+
+      - name: Validate code examples
+        run: npm run check:examples
+
+      - name: Validate documentation and build
+        run: npm run build
+
   # ────────────────────────────────
   #  🧹 Lint Dockerfile
   # ────────────────────────────────
@@ -25,7 +60,7 @@ jobs:
           sudo wget -qO /usr/local/bin/hadolint \
             https://github.com/hadolint/hadolint/releases/latest/download/hadolint-Linux-x86_64
           sudo chmod +x /usr/local/bin/hadolint
-          hadolint Dockerfile || true
+          hadolint Dockerfile
 
   # ────────────────────────────────
   #  🧪 Validate docker-compose.prod.yml
@@ -47,20 +82,45 @@ jobs:
   deploy:
     name: 🚀 Build & Push to Docker Hub
     runs-on: ubuntu-latest
-    needs: [lint, compose-check]
+    needs: [documentation-quality, lint, compose-check]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
+    environment: production
+
+    concurrency:
+      group: docs-production-release
+      cancel-in-progress: false
+
     permissions:
-      contents: write
-      packages: write
-      issues: write
-      pull-requests: write
+      contents: read
 
     steps:
+      - name: Mint production release App token
+        id: release-app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.DOCS_RELEASE_APP_ID }}
+          private-key: ${{ secrets.DOCS_RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: projectdavid-docs
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
       - name: 🕺 Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          token: ${{ steps.release-app-token.outputs.token }}
+
+      - name: Verify validated commit is still current
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+
 
       - name: 🔧 Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -80,7 +140,7 @@ jobs:
             @semantic-release/git
             @semantic-release/npm
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.release-app-token.outputs.token }}
 
       - name: 🏷️ Get version from latest tag
         id: version
@@ -107,3 +167,57 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           platforms: linux/amd64
+
+      - name: Synchronize published main into dev
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          released_head=$(git rev-parse HEAD)
+
+          git fetch origin \
+            refs/heads/main:refs/remotes/origin/main \
+            refs/heads/dev:refs/remotes/origin/dev
+
+          main_head=$(git rev-parse refs/remotes/origin/main)
+          dev_head=$(git rev-parse refs/remotes/origin/dev)
+
+          if [[ "$main_head" != "$released_head" ]]; then
+            echo "::notice::Main advanced during release."
+            exit 0
+          fi
+
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "$main_head"; then
+            echo "::error::Main no longer contains the validated commit."
+            exit 1
+          fi
+
+          if git merge-base --is-ancestor "$main_head" "$dev_head"; then
+            echo "Dev already contains current main."
+            exit 0
+          fi
+
+          if git merge-base --is-ancestor "$dev_head" "$main_head"; then
+            git push origin "$main_head:refs/heads/dev"
+          else
+            worktree=$(mktemp -d)
+            trap 'git worktree remove --force "$worktree" 2>/dev/null || true' EXIT
+
+            git worktree add --detach "$worktree" "$dev_head"
+
+            if ! git -C "$worktree" \
+              -c user.name="Project David Release" \
+              -c user.email="ci@projectdavid.ai" \
+              merge --no-edit \
+              -m "chore(sync): merge published main into dev" "$main_head"; then
+
+              git -C "$worktree" merge --abort || true
+
+              echo "::error::Synchronization conflict. Resolve through a reviewed PR."
+              exit 1
+            fi
+
+            git -C "$worktree" push origin HEAD:refs/heads/dev
+          fi
+
+          echo "Synchronized published main into dev."

@@ -1,3 +1,10 @@
+# [1.27.0](https://github.com/project-david-ai/projectdavid-docs/compare/v1.26.0...v1.27.0) (2026-12-12)
+
+
+### Features
+
+* **ci:** propagate verified Documentation releases to web infrastructure ([458cceb](https://github.com/project-david-ai/projectdavid-docs/commit/458ccebe87e3639ce3d106a9b24c7bfce7211202))
+
 # [1.26.0](https://github.com/project-david-ai/projectdavid-docs/compare/v1.25.0...v1.26.0) (2026-11-27)
 
 

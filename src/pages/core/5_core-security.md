@@ -150,7 +150,7 @@ If you discover a security-related bug in Project David Core, report it privatel
 
 ## Responsible Disclosure
 
-Project David Core is maintained by a solo engineer. We appreciate your patience and your help in keeping the ecosystem safe for our users across 105 countries.
+Project David Core is maintained by Forty Minute Systems Ltd. We appreciate your patience and your help in keeping the ecosystem safe for our users across 105 countries.
 
 ---
 

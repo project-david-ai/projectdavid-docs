@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   BrowserRouter as Router,
   Routes,
@@ -14,23 +14,25 @@ import 'katex/dist/katex.min.css';
 import DocsLayout from './docsLayout';
 import DocPage from './pages/common/DocPage.jsx';
 import DocsHub from './pages/common/DocsHub.jsx';
+import CookieConsent, {
+  DocsLegalFooter,
+} from './components/CookieConsent/CookieConsent.jsx';
 
 import { pages, resolveSlug } from './lib/docs';
-
-import { trackPageView } from './lib/tracker';
+import { trackConsentedPageView } from './lib/analytics';
 
 import './ApiReferenceLayout.css';
 
 const OpenApiReferencePage = lazy(
-  () => import('./pages/common/OpenApiReferencePage.jsx')
+  () => import('./pages/common/OpenApiReferencePage.jsx'),
 );
 
-function AnalyticsWatcher() {
+function AnalyticsWatcher({ cookieSettingsOpen, onCookieSettingsChange }) {
   const location = useLocation();
 
   useEffect(() => {
-    trackPageView(location.pathname);
-  }, [location]);
+    trackConsentedPageView(location.pathname);
+  }, [location.pathname]);
 
   useEffect(() => {
     const slug = resolveSlug(location.pathname.split('/')[2]);
@@ -43,10 +45,16 @@ function AnalyticsWatcher() {
     return () => alternate.remove();
   }, [location.pathname]);
 
-  return null;
+  return (
+    <CookieConsent
+      open={cookieSettingsOpen}
+      onOpenChange={onCookieSettingsChange}
+      pathname={location.pathname}
+    />
+  );
 }
 
-function ApiReferenceLayout() {
+function ApiReferenceLayout({ onOpenCookieSettings }) {
   return (
     <div className="api-workspace">
       <header className="api-workspace__header">
@@ -65,9 +73,7 @@ function ApiReferenceLayout() {
 
           <span className="api-workspace__separator">/</span>
 
-          <span className="api-workspace__label">
-            API reference
-          </span>
+          <span className="api-workspace__label">API reference</span>
         </div>
 
         <Link to="/docs" className="api-workspace__back">
@@ -81,27 +87,37 @@ function ApiReferenceLayout() {
           <OpenApiReferencePage />
         </Suspense>
       </main>
+
+      <DocsLegalFooter onOpenSettings={onOpenCookieSettings} />
     </div>
   );
 }
 
 export default function App() {
+  const [cookieSettingsOpen, setCookieSettingsOpen] = useState(false);
+  const openCookieSettings = () => setCookieSettingsOpen(true);
+
   return (
     <Router>
-      <AnalyticsWatcher />
+      <AnalyticsWatcher
+        cookieSettingsOpen={cookieSettingsOpen}
+        onCookieSettingsChange={setCookieSettingsOpen}
+      />
 
       <Routes>
-        <Route
-          path="/"
-          element={<Navigate to="/docs" replace />}
-        />
+        <Route path="/" element={<Navigate to="/docs" replace />} />
 
         <Route
           path="/docs/api-reference"
-          element={<ApiReferenceLayout />}
+          element={
+            <ApiReferenceLayout onOpenCookieSettings={openCookieSettings} />
+          }
         />
 
-        <Route path="/docs" element={<DocsLayout />}>
+        <Route
+          path="/docs"
+          element={<DocsLayout onOpenCookieSettings={openCookieSettings} />}
+        >
           <Route index element={<DocsHub />} />
 
           <Route

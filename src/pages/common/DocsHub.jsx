@@ -40,17 +40,6 @@ const cards = [
   },
 ];
 
-const modelFamilies = [
-  { name: 'Qwen', asset: 'qwen', href: 'https://huggingface.co/Qwen' },
-  { name: 'Kimi', asset: 'kimi', href: 'https://huggingface.co/moonshotai' },
-  { name: 'DeepSeek', asset: 'deepseek', href: 'https://huggingface.co/deepseek-ai' },
-  { name: 'GPT-OSS', asset: 'gpt-oss', href: 'https://huggingface.co/openai' },
-  { name: 'Llama', asset: 'llama', href: 'https://huggingface.co/meta-llama' },
-  { name: 'Nemotron', asset: 'nemotron', href: 'https://huggingface.co/nvidia' },
-  { name: 'Cogito', asset: 'cogito', href: 'https://huggingface.co/deepcogito' },
-  { name: 'Bonsai', asset: 'bonsai', href: 'https://huggingface.co/prism-ml' },
-];
-
 export default function DocsHub() {
   return (
     <section className="docs-hub">
@@ -72,37 +61,6 @@ export default function DocsHub() {
           </Link>
         ))}
       </div>
-
-      <section className="docs-hub__models" aria-labelledby="model-families-heading">
-        <h2 id="model-families-heading">Model families</h2>
-
-        <div className="docs-hub__model-grid">
-          {modelFamilies.map(({ name, asset, href }) => (
-            <a
-              className="docs-model-card"
-              href={href}
-              key={asset}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${name} on Hugging Face (opens in a new tab)`}
-            >
-              <img
-                className="docs-model-card__logo"
-                src={`${import.meta.env.BASE_URL}models/${asset}.svg`}
-                alt=""
-                width={32}
-                height={32}
-                loading="lazy"
-                onError={(event) => { event.currentTarget.hidden = true; }}
-              />
-              <span className="docs-model-card__name">{name}</span>
-              <ArrowUpRight className="docs-model-card__arrow" size={13} strokeWidth={1.6} aria-hidden="true" />
-            </a>
-          ))}
-        </div>
-
-        <p className="docs-hub__model-note">Model availability depends on your inference provider.</p>
-      </section>
 
       <div className="docs-hub__contributing">
         <Link className="docs-contributing-card" to="/docs/core-contributing">

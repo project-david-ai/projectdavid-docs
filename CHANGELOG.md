@@ -1,3 +1,10 @@
+## [1.27.2](https://github.com/project-david-ai/projectdavid-docs/compare/v1.27.1...v1.27.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **docs:** remove obsolete Model families section from hub ([c6ba53f](https://github.com/project-david-ai/projectdavid-docs/commit/c6ba53fd0d85e1e3e0b987b34e3036938c8773f7))
+
 ## [1.27.1](https://github.com/project-david-ai/projectdavid-docs/compare/v1.27.0...v1.27.1) (2026-12-31)
 
 

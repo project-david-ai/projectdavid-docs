@@ -1,3 +1,12 @@
+## [1.27.1](https://github.com/project-david-ai/projectdavid-docs/compare/v1.27.0...v1.27.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cookies:** remove unconsented tracker and add consent-gated GA4 ([abc4b44](https://github.com/project-david-ai/projectdavid-docs/commit/abc4b4444cb386325852789ccfca8072a980d533))
+* reconcile licensing wording in archive/research/commercial/licensing.md ([22b2435](https://github.com/project-david-ai/projectdavid-docs/commit/22b2435851a34266509bf875a182cc10045e7fc6))
+* reconcile licensing wording in src/pages/core/5_core-security.md ([c9d021c](https://github.com/project-david-ai/projectdavid-docs/commit/c9d021ca7c3135bb02858107c953de894a28cdda))
+
 # [1.27.0](https://github.com/project-david-ai/projectdavid-docs/compare/v1.26.0...v1.27.0) (2026-12-12)
 
 
